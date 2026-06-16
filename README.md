@@ -69,11 +69,23 @@ clients keep working through paired accounts.
 
 ## Screenshots
 
-<!-- Add copyright-safe screenshots/GIFs to docs/screenshots/ and embed them here, e.g.:
-![Now Playing](docs/screenshots/now-playing.png)
-Use a sample/placeholder library — avoid recognizable copyrighted album art. -->
+> Shown with a small demo library of **original, royalty-free placeholder tracks** generated
+> for these captures — Flipside ships no music.
 
-_Screenshots coming soon._
+| Home | Now Playing |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Now Playing](docs/screenshots/now-playing.png) |
+
+| Album | Adaptive station | Search |
+|---|---|---|
+| ![Album](docs/screenshots/album.png) | ![Adaptive station](docs/screenshots/station.png) | ![Search](docs/screenshots/search.png) |
+
+**On a phone** — installs to the home screen as a PWA with lock-screen controls:
+
+<p>
+  <img src="docs/screenshots/mobile-home.png" width="240" alt="Flipside home on mobile" />
+  <img src="docs/screenshots/mobile-now-playing.png" width="240" alt="Flipside now-playing sheet on mobile" />
+</p>
 
 ## Status
 
@@ -128,8 +140,17 @@ worked around:
 Requires Docker + Compose. There are two starting points — most people arrive with a
 Navidrome server already running, and that path is the default.
 
+> **New to Navidrome?** Navidrome is the music server that actually indexes and streams your
+> library; Flipside is the front-end that runs in front of it. If you don't have Navidrome yet,
+> read its [Overview](https://www.navidrome.org/docs/overview/) and
+> [Installation guide](https://www.navidrome.org/docs/installation/) first (or use path **B**
+> below, which runs a bundled Navidrome for you). Flipside is pinned to and tested against
+> Navidrome **0.58+**.
+
 **A. You already run Navidrome** — the companion attaches to your existing instance.
-Your library, users, play counts, and ratings stay exactly where they are.
+Your library, users, play counts, and ratings stay exactly where they are. (See Navidrome's
+[configuration docs](https://www.navidrome.org/docs/usage/configuration-options/) if you need
+to find your server URL or admin credentials.)
 
 ```bash
 git clone <this-repo> && cd flipside
