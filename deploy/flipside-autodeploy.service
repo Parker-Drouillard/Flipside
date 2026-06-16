@@ -1,0 +1,10 @@
+[Unit]
+Description=Auto-deploy the latest Flipside release
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# Adjust REPO_DIR if your clone lives elsewhere.
+Environment=REPO_DIR=/opt/flipside
+ExecStart=/opt/flipside/scripts/auto-deploy.sh

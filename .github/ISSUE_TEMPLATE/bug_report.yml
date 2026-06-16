@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a problem with Flipside
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Please do **not** report security
+        vulnerabilities here — see [SECURITY.md](../blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, including what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Flipside version
+      description: Shown in the account menu / at `/releases`.
+    validations:
+      required: true
+  - type: input
+    id: navidrome-version
+    attributes:
+      label: Navidrome version
+    validations:
+      required: false
+  - type: dropdown
+    id: deploy-mode
+    attributes:
+      label: Deployment mode
+      options:
+        - Attached to an existing Navidrome
+        - Bundled Navidrome (--profile bundled)
+        - Local dev (npm run dev)
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Client & environment
+      description: Browser / OS / device (e.g. iOS Safari PWA, Firefox desktop), and any reverse proxy (Caddy, Cloudflare Tunnel).
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Container logs or console output. Redact any secrets, tokens, or personal info.
+      render: shell
+    validations:
+      required: false

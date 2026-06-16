@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an idea or improvement for Flipside
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Note: features whose primary purpose is acquiring or redistributing copyrighted
+        music are out of scope — see [docs/acceptable-use.md](../blob/main/docs/acceptable-use.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the use case or pain point, not just the proposed solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false

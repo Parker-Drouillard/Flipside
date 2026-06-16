@@ -1,0 +1,16 @@
+node_modules/
+.svelte-kit/
+build/
+data/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+
+# Local AI-assistant state (keep AGENTS.md / CLAUDE.md tracked)
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS cruft
+.DS_Store

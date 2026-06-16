@@ -1,0 +1,23 @@
+# Flipside
+
+> Self-hosted multi-user music server companion: a PWA player with adaptive
+> stations (per-station like/dislike learning), invite-only signup with automated
+> Navidrome provisioning, in-app uploads with quotas, and a copy-based shared pool.
+> Runs alongside a pinned, unmodified Navidrome which is never publicly exposed.
+
+## Docs
+
+- [README](README.md): overview, status, quick start
+- [Deployment guide](docs/DEPLOY.md): both deployment modes, multi-user ops, going public
+- [Configuration reference](docs/configuration.md): every environment variable
+- [Architecture](docs/architecture.md): services, data flow, station engine
+- [Troubleshooting](docs/troubleshooting.md): common failures and fixes
+- [Security policy](SECURITY.md): threat model and reporting
+- [Acceptable use](docs/acceptable-use.md): bring-your-own-music policy; no music-acquisition tooling
+- [Navidrome API notes](docs/navidrome-api-reference.md): verified internal-API contract (v0.58.0)
+
+## Optional
+
+- [Design spec](docs/design/specs/2026-06-10-music-system-design.md): full system design
+- [Agent & contributor guide](AGENTS.md): orientation for AI coding agents and new contributors
+- [Contributing](CONTRIBUTING.md): dev setup and conventions

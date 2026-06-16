@@ -1,0 +1,24 @@
+# Production Caddyfile — auto-provisions a Let's Encrypt TLS certificate for $DOMAIN.
+#
+# To use: mount this file over /etc/caddy/Caddyfile in the caddy service, add
+# DOMAIN=music.example.com to .env, and publish ports 443 and 80 (port 80 is
+# required for the ACME HTTP-01 challenge; Caddy redirects it to HTTPS automatically).
+#
+# In docker-compose.yml caddy service:
+#   volumes:
+#     - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+#     - caddy_data:/data
+#   ports:
+#     - "80:80"      # required for the ACME challenge
+#     - "443:443"
+#
+# Set ORIGIN=https://music.example.com in .env so session cookies are marked Secure.
+
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# Active companion colour (blue/green) — see Caddyfile and deploy/README.md. The
+	# deploy rewrites this snippet + `caddy reload`s; reloads are graceful so in-flight
+	# audio streams on the old colour finish uninterrupted.
+	import /etc/caddy/active/upstream.caddy
+}

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jukebox view — samples</title>
+<style>
+  /* ---- App theme (copied from src/app.css so the samples read on-brand) ---- */
+  :root {
+    --bg: #0f1117;
+    --bg-gradient: radial-gradient(1200px 800px at 80% -10%, #1d2440 0%, transparent 60%),
+                   radial-gradient(1000px 700px at -10% 110%, #14202b 0%, transparent 55%),
+                   #0f1117;
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-strong: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #e8eaf0;
+    --text-dim: #9aa1b2;
+    --accent: #7aa2ff;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 2rem 1rem 5rem;
+  }
+  h1 { font-weight: 650; letter-spacing: -0.01em; margin: 0 0 .25rem; }
+  .sub { color: var(--text-dim); margin: 0 0 2.5rem; max-width: 60ch; line-height: 1.5; }
+  section { max-width: 1100px; margin: 0 auto 4.5rem; }
+  .head { display: flex; align-items: baseline; gap: .75rem; margin-bottom: .35rem; flex-wrap: wrap; }
+  .head h2 { font-weight: 650; letter-spacing: -0.01em; margin: 0; font-size: 1.3rem; }
+  .tag { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent);
+         border: 1px solid var(--border); border-radius: 999px; padding: .15rem .55rem; }
+  .desc { color: var(--text-dim); font-size: .9rem; margin: 0 0 1.25rem; line-height: 1.5; }
+  .controls { display: flex; gap: .5rem; margin-bottom: 1rem; }
+  .ctl { background: var(--surface); border: 1px solid var(--border); color: var(--text);
+         border-radius: 999px; padding: .3rem .8rem; font-size: .8rem; cursor: pointer;
+         transition: background .15s, border-color .15s; }
+  .ctl:hover { background: var(--surface-strong); border-color: var(--text-dim); }
+
+  /* A "cover" is a gradient tile with the album title; same markup across all three. */
+  .cover {
+    position: relative; width: 100%; height: 100%; border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    background: var(--c, linear-gradient(135deg, #2a3a6b, #5a3a7a));
+  }
+  .cover::after { /* subtle vinyl sheen */
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.22), transparent 55%);
+    pointer-events: none;
+  }
+  .cover .cap { position: relative; padding: .6rem .7rem; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+  .cover .cap b { display: block; font-size: .8rem; font-weight: 600; line-height: 1.2; }
+  .cover .cap span { display: block; font-size: .7rem; color: rgba(255,255,255,.7); margin-top: .1rem; }
+
+  /* ============================================================= */
+  /* 1 — ROLODEX FLIP-THROUGH (the literal jukebox title-card flip) */
+  /* ============================================================= */
+  .rolo-stage { perspective: 1400px; height: 340px; display: flex; align-items: center; justify-content: center;
+                position: relative; }
+  .rolo { position: relative; width: 240px; height: 240px; transform-style: preserve-3d; }
+  .rolo .card { position: absolute; inset: 0; transform-style: preserve-3d; backface-visibility: hidden;
+                transform-origin: center top; }
+  /* JS sets --i (slot offset from front). Front = 0. */
+  .rolo .card {
+    transform: translateY(calc(var(--i) * -18px)) translateZ(calc(var(--i) * -46px)) rotateX(calc(var(--i) * -9deg)) scale(calc(1 - var(--i) * 0.04));
+    opacity: calc(1 - (var(--i) * 0.16));
+    transition: transform .6s cubic-bezier(.4,.05,.2,1), opacity .6s ease;
+    filter: brightness(calc(1 - var(--i) * 0.13));
+  }
+  .rolo .card[data-state="leaving"] { /* the front card flipping forward and away */
+    transform: translateY(20px) translateZ(120px) rotateX(95deg); opacity: 0;
+  }
+  .rolo-meta { position: absolute; bottom: -2.6rem; left: 0; right: 0; text-align: center; color: var(--text-dim);
+               font-size: .85rem; }
+  .rolo-meta b { color: var(--text); }
+
+  /* ============================================================= */
+  /* 2 — COVERFLOW CAROUSEL                                         */
+  /* ============================================================= */
+  .cf-stage { perspective: 1200px; height: 320px; position: relative; overflow: hidden; }
+  .cf-track { position: absolute; inset: 0; transform-style: preserve-3d; display: flex;
+              align-items: center; justify-content: center; }
+  .cf-item { position: absolute; width: 220px; height: 220px; transform-style: preserve-3d;
+             transition: transform .5s cubic-bezier(.25,.6,.2,1), opacity .5s ease, filter .5s ease; }
+  /* --o = signed offset from center (… -2 -1 0 1 2 …) */
+  .cf-item {
+    transform: translateX(calc(var(--o) * 132px)) translateZ(calc(var(--o) * var(--o) * -120px))
+               rotateY(calc(var(--o) * -42deg));
+    opacity: calc(1 - min(var(--abs), 3) * 0.22);
+    filter: brightness(calc(1 - min(var(--abs), 3) * 0.12));
+    z-index: calc(10 - var(--abs));
+    cursor: pointer;
+  }
+  .cf-item[style*="--o:0"] .cover, .cf-item.is-center .cover { box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  .cf-item.is-center { filter: none; opacity: 1; }
+  .cf-item.is-center .cover { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .cf-reflect { position: absolute; top: 100%; left: 0; right: 0; height: 60%; border-radius: 12px;
+                background: inherit; transform: scaleY(-1); opacity: .18;
+                -webkit-mask-image: linear-gradient(rgba(0,0,0,.6), transparent); }
+
+  /* ============================================================= */
+  /* 3 — FLIP DECK (album flips in place, front→back, auto-advance) */
+  /* ============================================================= */
+  .deck-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .deck-tile { perspective: 900px; width: 180px; }
+  .deck-inner { position: relative; width: 180px; height: 180px; transform-style: preserve-3d;
+                transition: transform .8s cubic-bezier(.5,.05,.2,1); }
+  .deck-tile.flipping .deck-inner { transform: rotateY(180deg); }
+  .deck-face { position: absolute; inset: 0; backface-visibility: hidden; }
+  .deck-back { transform: rotateY(180deg); }
+  .deck-label { margin-top: .6rem; font-size: .85rem; }
+  .deck-label .dim { color: var(--text-dim); font-size: .78rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rolo .card, .cf-item, .deck-inner { transition: none !important; }
+    .note-rm { display: inline; }
+  }
+  .note-rm { display: none; color: var(--accent); font-size: .8rem; }
+</style>
+</head>
+<body>
+  <header style="max-width:1100px;margin:0 auto 3rem;">
+    <h1>Jukebox view — three directions</h1>
+    <p class="sub">Three pure-CSS 3D options for an animated "albums flipping by" view, themed to match the app.
+       Pick one (or mix ideas) and I'll wire it into the Shared&nbsp;pool / browse page as a new density option.
+       <span class="note-rm">· Reduced-motion is on, so animations are paused.</span></p>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <div class="head"><h2>1 · Rolodex flip-through</h2><span class="tag">most literal jukebox</span></div>
+    <p class="desc">Title cards mounted on a pivot, flipping forward one-by-one like thumbing through a record
+       crate or a Seeburg jukebox. Auto-advances; the front card flips up and away to reveal the next.</p>
+    <div class="controls">
+      <button class="ctl" data-act="rolo-toggle">⏸ Pause</button>
+      <button class="ctl" data-act="rolo-next">Flip next →</button>
+    </div>
+    <div class="rolo-stage">
+      <div class="rolo" id="rolo"></div>
+      <div class="rolo-meta" id="rolo-meta"></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <div class="head"><h2>2 · Coverflow carousel</h2><span class="tag">browse & scrub</span></div>
+    <p class="desc">The classic 3D carousel: the centered album faces you, neighbours tilt away into depth with a
+       faint reflection. Click any cover (or use the arrows) to glide it to center. Best when you want to skim a
+       lot of art quickly.</p>
+    <div class="controls">
+      <button class="ctl" data-act="cf-prev">← Prev</button>
+      <button class="ctl" data-act="cf-auto">▶ Auto-spin</button>
+      <button class="ctl" data-act="cf-next">Next →</button>
+    </div>
+    <div class="cf-stage"><div class="cf-track" id="cf"></div></div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <div class="head"><h2>3 · Flip deck</h2><span class="tag">grid-friendly</span></div>
+    <p class="desc">A normal album grid where tiles periodically flip in place to reveal the next album (front→back),
+       like a wall of split-flap displays. Keeps a familiar grid layout while still feeling alive. Hover a tile to
+       flip it on demand.</p>
+    <div class="controls">
+      <button class="ctl" data-act="deck-toggle">⏸ Pause auto-flip</button>
+    </div>
+    <div class="deck-row" id="deck"></div>
+  </section>
+
+<script>
+  // ---- shared fake catalogue --------------------------------------------------
+  const COVERS = [
+    ['Midnight Atlas', 'Vela Sound', 'linear-gradient(135deg,#3a2b6b,#7a3a5a)'],
+    ['Paper Tigers', 'The Lantern', 'linear-gradient(135deg,#2a5a6b,#3a7a5a)'],
+    ['Slow Comets', 'Ari Wren', 'linear-gradient(135deg,#6b4a2a,#7a5a3a)'],
+    ['Neon Harbour', 'Cassette Bay', 'linear-gradient(135deg,#2a3a6b,#5a3a7a)'],
+    ['Glass Gardens', 'Mona Lux', 'linear-gradient(135deg,#5a2a4b,#7a3a3a)'],
+    ['North of Static', 'Holloway', 'linear-gradient(135deg,#244a3a,#2a6b5a)'],
+    ['Velvet Circuit', 'Dahl & Co', 'linear-gradient(135deg,#3a2a6b,#5a2a6b)'],
+    ['Amber Tides', 'Sea Saints', 'linear-gradient(135deg,#6b5a2a,#7a3a4a)'],
+  ];
+  const coverHTML = (c) =>
+    `<div class="cover" style="--c:${c[2]}"><div class="cap"><b>${c[0]}</b><span>${c[1]}</span></div></div>`;
+  const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- 1 · Rolodex ------------------------------------------------------------
+  (function rolodex() {
+    const stage = document.getElementById('rolo');
+    const meta = document.getElementById('rolo-meta');
+    const DEPTH = 5;                 // visible stacked cards
+    let front = 0;
+    function render() {
+      stage.innerHTML = '';
+      for (let i = DEPTH - 1; i >= 0; i--) {
+        const c = COVERS[(front + i) % COVERS.length];
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.setProperty('--i', i);
+        card.innerHTML = coverHTML(c);
+        stage.appendChild(card);
+      }
+      const f = COVERS[front % COVERS.length];
+      meta.innerHTML = `<b>${f[0]}</b> · ${f[1]}`;
+    }
+    function next() {
+      const top = stage.querySelector('.card[style*="--i: 0"], .card[style*="--i:0"]');
+      const frontCard = [...stage.children].find(el => el.style.getPropertyValue('--i').trim() === '0');
+      if (frontCard) {
+        frontCard.dataset.state = 'leaving';
+        setTimeout(() => { front = (front + 1) % COVERS.length; render(); }, 380);
+      } else { front = (front + 1) % COVERS.length; render(); }
+    }
+    render();
+    let timer = prefersReduced ? null : setInterval(next, 2200);
+    document.querySelector('[data-act="rolo-next"]').onclick = next;
+    document.querySelector('[data-act="rolo-toggle"]').onclick = (e) => {
+      if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play'; }
+      else { timer = setInterval(next, 2200); e.target.textContent = '⏸ Pause'; }
+    };
+  })();
+
+  // ---- 2 · Coverflow ----------------------------------------------------------
+  (function coverflow() {
+    const track = document.getElementById('cf');
+    let center = 3;
+    const items = COVERS.map((c, idx) => {
+      const el = document.createElement('div');
+      el.className = 'cf-item';
+      el.innerHTML = coverHTML(c) + `<div class="cf-reflect" style="background:${c[2]}"></div>`;
+      el.onclick = () => { center = idx; layout(); };
+      track.appendChild(el);
+      return el;
+    });
+    function layout() {
+      items.forEach((el, idx) => {
+        const o = idx - center;
+        el.style.setProperty('--o', o);
+        el.style.setProperty('--abs', Math.abs(o));
+        el.classList.toggle('is-center', o === 0);
+        el.style.display = Math.abs(o) > 3 ? 'none' : '';
+      });
+    }
+    layout();
+    const next = () => { center = (center + 1) % COVERS.length; layout(); };
+    const prev = () => { center = (center - 1 + COVERS.length) % COVERS.length; layout(); };
+    document.querySelector('[data-act="cf-next"]').onclick = next;
+    document.querySelector('[data-act="cf-prev"]').onclick = prev;
+    let auto = null;
+    document.querySelector('[data-act="cf-auto"]').onclick = (e) => {
+      if (auto) { clearInterval(auto); auto = null; e.target.textContent = '▶ Auto-spin'; }
+      else { auto = setInterval(next, 1600); e.target.textContent = '⏸ Stop'; }
+    };
+  })();
+
+  // ---- 3 · Flip deck ----------------------------------------------------------
+  (function flipDeck() {
+    const row = document.getElementById('deck');
+    const TILES = 6;
+    const state = [];
+    for (let i = 0; i < TILES; i++) {
+      const tile = document.createElement('div');
+      tile.className = 'deck-tile';
+      const front = COVERS[i % COVERS.length];
+      const back = COVERS[(i + TILES) % COVERS.length];
+      state.push({ tile, a: front, b: back, showingBack: false });
+      tile.innerHTML =
+        `<div class="deck-inner">
+           <div class="deck-face deck-front">${coverHTML(front)}</div>
+           <div class="deck-face deck-back">${coverHTML(back)}</div>
+         </div>
+         <div class="deck-label"><div class="lab"><b>${front[0]}</b></div><div class="dim">${front[1]}</div></div>`;
+      tile.onmouseenter = () => flip(state[i]);
+      row.appendChild(tile);
+    }
+    function flip(s) {
+      s.showingBack = !s.showingBack;
+      s.tile.classList.toggle('flipping', s.showingBack);
+      const shown = s.showingBack ? s.b : s.a;
+      const lab = s.tile.querySelector('.deck-label');
+      // update label after the flip reaches halfway
+      setTimeout(() => { lab.innerHTML = `<b>${shown[0]}</b><div class="dim">${shown[1]}</div>`; }, 400);
+    }
+    let i = 0, timer = prefersReduced ? null : setInterval(() => { flip(state[i % TILES]); i++; }, 1400);
+    document.querySelector('[data-act="deck-toggle"]').onclick = (e) => {
+      if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Resume auto-flip'; }
+      else { timer = setInterval(() => { flip(state[i % TILES]); i++; }, 1400); e.target.textContent = '⏸ Pause auto-flip'; }
+    };
+  })();
+</script>
+</body>
+</html>
+</content>

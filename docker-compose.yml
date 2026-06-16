@@ -1,0 +1,110 @@
+# Blue-green companion deploy.
+#
+# Two interchangeable companion instances, `companion-blue` and `companion-green`,
+# share one DB volume. Caddy proxies to whichever is "active" via the snippet at
+# /etc/caddy/active/upstream.caddy (on the caddy_active volume). The deploy script
+# (scripts/auto-deploy.sh) builds the idle colour, waits for /healthz, reloads
+# Caddy onto it (graceful — in-flight streams on the old colour keep playing),
+# drains the old colour to zero active streams, then stops it. Result: deploys
+# never pause anyone's music. See deploy/README.md.
+
+# Shared definition for both colours (identical except the service name).
+x-companion: &companion
+  build: .
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment:
+    DATABASE_PATH: /data/companion.db
+    SECRET_KEY: ${SECRET_KEY}
+    # Default targets the bundled navidrome service; for an EXISTING Navidrome on the
+    # host, set NAVIDROME_URL=http://host.docker.internal:4533 in .env (see docs/DEPLOY.md).
+    NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
+    ORIGIN: ${ORIGIN}
+    ALLOW_HTTP_ORIGIN: ${ALLOW_HTTP_ORIGIN:-}
+    # Path to the music tree as the companion container sees it (always /music in compose).
+    MUSIC_ROOT: /music
+    # Path to the same tree as Navidrome sees it — used when creating ND library paths.
+    ND_MUSIC_ROOT: ${ND_MUSIC_ROOT:-/music}
+    # Navidrome admin account used exclusively by the companion for provisioning and
+    # scan triggers.  Create it in Navidrome first (or use your existing admin account).
+    ND_ADMIN_USER: ${ND_ADMIN_USER}
+    ND_ADMIN_PASS: ${ND_ADMIN_PASS}
+    # Snapshots land on the companion_data volume so they survive rebuilds.
+    BACKUP_DIR: ${BACKUP_DIR:-/data/backups}
+    BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-600M}
+    FEEDBACK_ENABLED: ${FEEDBACK_ENABLED:-}
+    SMTP_URL: ${SMTP_URL:-}
+    FEEDBACK_NOTIFY_EMAIL: ${FEEDBACK_NOTIFY_EMAIL:-}
+  volumes:
+    - companion_data:/data
+    # Music tree — read-write so the companion can create user folders and write uploads.
+    - ${MUSIC_PATH:?set MUSIC_PATH in .env}:/music
+  extra_hosts:
+    - "host.docker.internal:host-gateway"   # lets the container reach a Navidrome running on the host
+  # Readiness probe: 200 only once the server is up AND the DB is migrated. The
+  # deploy waits for this before cutting traffic over. node:22 has global fetch.
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 40s
+  # Not exposed publicly; only Caddy reaches them.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro   # for production TLS swap to Caddyfile.production (see docs/DEPLOY.md §7)
+      - caddy_data:/data
+      - caddy_active:/etc/caddy/active        # active-upstream snippet (written by the deploy script)
+    # Seed the active-upstream snippet to blue on first boot (before the volume has
+    # one), then run Caddy. The deploy script rewrites the snippet + `caddy reload`s.
+    # NOTE: the caddy image's ENTRYPOINT is `caddy`, so we MUST override entrypoint to
+    # a shell — otherwise `command` is passed as args to `caddy` (caddy crash-loops).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /etc/caddy/active
+        [ -f /etc/caddy/active/upstream.caddy ] || echo 'reverse_proxy companion-blue:3000' > /etc/caddy/active/upstream.caddy
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  companion-blue:
+    <<: *companion
+  companion-green:
+    <<: *companion
+
+  # Bundled Navidrome — OPT-IN via `--profile bundled`. Skip it entirely if you
+  # already run Navidrome; point NAVIDROME_URL at your existing instance instead.
+  navidrome:
+    profiles: ["bundled"]
+    image: deluan/navidrome:0.58.0   # pinned per spec
+    environment:
+      ND_SCANSCHEDULE: 1h
+      ND_SUBSONIC_DEFAULTREPORTREALPATH: "true"   # share/claim resolve real file paths from the Subsonic API
+    volumes:
+      - navidrome_data:/data
+      - ${MUSIC_PATH:?set MUSIC_PATH in .env}:/music
+    ports:
+      - "127.0.0.1:4533:4533"   # loopback-only admin escape hatch (reach via SSH tunnel); never bind publicly
+
+  # Cloudflare Tunnel — OPT-IN via `--profile tunnel` for public exposure with no
+  # open ports (DEPLOY.md §7A). Requires CF_TUNNEL_TOKEN in .env and the tunnel's
+  # public hostname pointed at http://caddy:80 in the Cloudflare dashboard.
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel run --token ${CF_TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    depends_on:
+      - caddy
+
+volumes:
+  caddy_data:
+  caddy_active:
+  companion_data:
+  navidrome_data:

@@ -1,0 +1,15 @@
+:80 {
+	encode gzip
+
+	# Behind Cloudflare Tunnel the edge serves both schemes; bounce plain-http
+	# visitors to https (cloudflared reports the visitor scheme in this header).
+	# Direct LAN/VPN access sends no such header and is unaffected.
+	@plainhttp header X-Forwarded-Proto http
+	redir @plainhttp https://{host}{uri} permanent
+
+	# Active companion colour (blue/green). The file is on the caddy_active volume;
+	# the deploy script rewrites it and `caddy reload`s to cut traffic over. A reload
+	# is graceful — requests in flight on the old colour (e.g. an audio stream) keep
+	# being served, so a deploy never interrupts playback.
+	import /etc/caddy/active/upstream.caddy
+}
